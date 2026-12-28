@@ -1,0 +1,13 @@
+# Raw source data
+*.csv
+
+# Local secrets
+.env
+.streamlit/secrets.toml
+
+# Python cache and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/

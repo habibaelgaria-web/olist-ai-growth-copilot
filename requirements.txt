@@ -1,0 +1,6 @@
+duckdb>=1.1
+pandas>=2.0
+pyarrow>=14.0
+plotly>=5.18
+streamlit>=1.32
+google-genai>=1.0
