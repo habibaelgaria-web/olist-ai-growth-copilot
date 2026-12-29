@@ -1,32 +1,87 @@
-# Olist Growth Intelligence
+# Olist AI Growth Copilot
 
-A Streamlit dashboard for exploring Olist delivered-order performance and customer RFM segments. The repository includes the existing analysis scripts and the two Parquet outputs used by the app. Raw CSV source data is not included.
+An interactive e-commerce analytics app that turns Olist order history into business KPIs, customer segments, and practical campaign scenarios. Built with Streamlit, DuckDB, pandas, and Plotly, it brings executive reporting and customer-growth planning into one dashboard.
 
-## Setup
+## What it helps answer
+
+- How are order volume, revenue, repeat purchases, and delivery performance trending across the dataset?
+- How does late delivery relate to customer review scores?
+- Which customer groups could be prioritized for retention or service-recovery campaigns?
+- How do campaign assumptions change estimated cost and revenue?
+
+## Dashboard
+
+### Executive overview
+
+The overview surfaces core business metrics, then compares review scores for on-time and late deliveries. In the included dataset snapshot, late orders average **2.27 / 5** versus **4.29 / 5** for on-time orders, a **-2.02-point** difference. This is an observed association, not evidence that delivery delays alone caused the difference.
+
+### RFM segmentation and campaign simulator
+
+Customers are grouped using recency, frequency, and monetary value. The dashboard includes two adjustable planning scenarios:
+
+- **Retention loop:** model a second-order discount for recent, one-time buyers.
+- **Service recovery:** model a free-shipping voucher for customers whose first order was delayed.
+
+Change the expected conversion and incentive assumptions to see eligible audience size, expected buyers, estimated campaign cost, net revenue after incentives, and revenue-to-cost ratio. These are planning estimates based on historical segment spend; they are not causal ROI forecasts and exclude media and operating costs.
+
+### AI growth copilot
+
+Optionally generate two-track recommendations with a Gemini API key entered in the app. The request uses aggregate KPIs and segment summaries, not order-level rows or raw source files. Customer-facing copy is separated from internal analytics details.
+
+## Snapshot metrics
+
+Metrics below are computed from the included delivered-order and RFM Parquet files.
+
+| Metric | Result |
+| --- | ---: |
+| Delivered orders | 96,470 |
+| Unique customers | 93,350 |
+| Repeat purchase rate | 3.00% |
+| Late deliveries | 6.77% (6,534 orders) |
+| Average review rating | 4.16 / 5 |
+| On-time vs. late average review | 4.29 vs. 2.27 |
+| Late-minus-on-time review gap | -2.02 points |
+
+## Data pipeline
+
+The pipeline uses six Olist source CSVs: orders, customers, order items, order reviews, products, and product-category translations.
+
+1. `01_sql_prep.py` locates those files, joins and aggregates them with DuckDB, filters to delivered orders, and writes `olist_clean.parquet`.
+2. `02_analysis.py` calculates order KPIs and customer RFM features, then writes `olist_rfm.parquet`.
+3. `app.py` reads both Parquet outputs and renders the interactive dashboard.
+
+The source CSVs are not included. The two Parquet outputs are included so the dashboard can be explored without rebuilding the pipeline.
+
+## Run locally
 
 ```bash
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-To regenerate the Parquet files, place the six required Olist source files in this folder or a subfolder (`olist_orders_dataset.csv`, `olist_customers_dataset.csv`, `olist_order_items_dataset.csv`, `olist_order_reviews_dataset.csv`, `olist_products_dataset.csv`, and `product_category_name_translation.csv`), then run:
+To rebuild the data outputs, place the six CSVs in the repository or a subfolder, then run:
 
 ```bash
 python 01_sql_prep.py
 python 02_analysis.py
 ```
 
-The CSV files are excluded by `.gitignore`. The optional Gemini insight feature reads its API key from the app's password field; do not commit keys or secrets.
+Alternatively, pass a source folder to the preparation script:
 
-## Verified Olist metrics
+```bash
+python 01_sql_prep.py --data-dir /path/to/olist-csvs
+```
 
-Computed from the included delivered-order and RFM Parquet data:
+## Tech stack
 
-| Metric | Result |
-|---|---:|
-| Unique customers | 93,350 |
-| Delivered orders | 96,470 |
-| Repeat purchase rate | 3.00% |
-| Late deliveries | 6.77% (6,534 orders) |
-| Average review rating | 4.16 / 5 |
-| Late-minus-on-time review difference | -2.02 points (2.27 vs. 4.29) |
+Python · Streamlit · DuckDB · pandas · PyArrow · Plotly · Gemini API (optional)
+
+## Project files
+
+| File | Purpose |
+| --- | --- |
+| `app.py` | Dashboard, campaign simulator, and optional AI recommendations |
+| `01_sql_prep.py` | Source CSV preparation and delivered-order dataset generation |
+| `02_analysis.py` | KPI calculation and RFM segmentation |
+| `olist_clean.parquet` | Prepared delivered-order dataset |
+| `olist_rfm.parquet` | Customer-level RFM features and segments |
