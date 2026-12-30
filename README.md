@@ -50,6 +50,23 @@ Metrics below are computed from the included delivered-order and RFM Parquet fil
 | On-time vs. late average review | 4.29 vs. 2.27 |
 | Late-minus-on-time review gap | -2.02 points |
 
+## Dashboard Preview
+
+<table>
+  <tr>
+    <td align="center"><strong>Executive Overview</strong><br><img src="./assets/executive-overview.png" alt="Executive Overview dashboard with KPIs and delivery review chart" width="100%"></td>
+    <td align="center"><strong>Review Impact</strong><br><img src="./assets/review-impact.png" alt="Average review scores by delivery status" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>RFM &amp; Campaign Simulator</strong><br><img src="./assets/campaign-simulator.png" alt="Campaign simulator with segment, incentive, and revenue estimates" width="100%"></td>
+    <td align="center"><strong>AI Growth Copilot — Retention</strong><br><img src="./assets/ai-growth-copilot-retention.png" alt="AI Growth Copilot retention recommendations" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><strong>AI Growth Copilot — Service Recovery</strong><br><img src="./assets/ai-growth-copilot-service-recovery.png" alt="AI Growth Copilot service recovery recommendations" width="100%"></td>
+    <td></td>
+  </tr>
+</table>
+
 ## Data pipeline
 
 The pipeline uses six Olist source CSVs: orders, customers, order items, order reviews, products, and product-category translations.
