@@ -262,3 +262,24 @@ with tab_ai:
                     st.markdown(response.text)
             except Exception as exc:
                 st.error(f"Gemini request failed: {exc}")
+
+with st.expander("Campaign Prototype Preview"):
+    preview_path = BASE_DIR / "campaigns" / "sample_queue_preview.json"
+    try:
+        prototype_preview = json.loads(preview_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        st.error(f"Could not load the campaign prototype preview: {exc}")
+    else:
+        split = prototype_preview["experiment_split"]
+        st.caption(
+            f"Deterministic experiment split: {split['treatment_percent']}% treatment / "
+            f"{split['holdout_percent']}% holdout. Holdout customers are never dispatched."
+        )
+        st.caption(
+            f"{prototype_preview['guardrails']['cooldown_days']}-day cooldown; "
+            f"{prototype_preview['guardrails']['suppression']}"
+        )
+        track_labels = {"track_a": "Track A — Retention Loop", "track_b": "Track B — Service Recovery"}
+        for track, label in track_labels.items():
+            st.markdown(f"**{label}**")
+            st.json(prototype_preview["examples"][track]["treatment_example"]["payload"])

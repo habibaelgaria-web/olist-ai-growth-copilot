@@ -1,0 +1,159 @@
+{
+  "name": "Olist Two-Track Campaign Prototype",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual-trigger",
+      "name": "Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all().flatMap(({ json }) => {\n  const allowed = new Set(['track_a', 'track_b']);\n  return allowed.has(json.track) ? [{ json }] : [];\n});"
+      },
+      "id": "segment-router",
+      "name": "Segment Router",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const cooldownDays = 30;\nconst now = Date.now();\nreturn $input.all().filter(({ json }) => {\n  if (json.suppressed === true || json.consent !== true) return false;\n  if (!json.lastContactedAt) return true;\n  return now - Date.parse(json.lastContactedAt) >= cooldownDays * 86400000;\n}).map(({ json }) => {\n  const value = `${json.track}:${json.customerId}`;\n  let hash = 5381;\n  for (let i = 0; i < value.length; i++) hash = ((hash << 5) + hash + value.charCodeAt(i)) >>> 0;\n  return { json: { ...json, experimentGroup: hash % 5 === 0 ? 'holdout' : 'treatment' } };\n});"
+      },
+      "id": "guardrail-frequency-cap",
+      "name": "Guardrail / Frequency Cap",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [660, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all().map(({ json }) => {\n  const templates = {\n    track_a: {\n      subject: 'A little something for your next favorite find',\n      emailBody: 'Hi [First Name], thanks for shopping with us. Enjoy [Offer] on your next order this week: [Shop Link].',\n      pushTitle: 'Your next favorite is waiting',\n      pushBody: 'Enjoy [Offer] on your next order this week: [Shop Link]'\n    },\n    track_b: {\n      subject: 'We’re sorry your delivery was delayed',\n      emailBody: 'Hi [First Name], your recent delivery took longer than expected, and we’re sorry. Please accept [Free-Shipping Voucher] for a future order: [Voucher Link].',\n      pushTitle: 'We’re sorry we kept you waiting',\n      pushBody: 'Please accept a free-shipping voucher for your next order: [Voucher Link]'\n    }\n  };\n  const copy = templates[json.track];\n  if (!copy) throw new Error('Unsupported campaign track');\n  return { json: { ...json, customerCopy: copy } };\n});"
+      },
+      "id": "llm-copy-formatter",
+      "name": "LLM Copy Formatter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 300],
+      "notes": "Replace with an approved LLM integration only if copy policy validation remains in the flow."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "dispatch-treatment-only",
+              "leftValue": "={{ $json.experimentGroup }}",
+              "rightValue": "treatment",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "experiment-gate",
+      "name": "Treatment / Holdout Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1030, 300],
+      "notes": "Only treatment continues to channel dispatch; holdout goes directly to the experiment logger."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://EMAIL_PROVIDER_ENDPOINT.example/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: $json.email, subject: $json.customerCopy.subject, body: $json.customerCopy.emailBody }) }}",
+        "options": {}
+      },
+      "id": "email-dispatch",
+      "name": "Channel Dispatch — Email",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1110, 180],
+      "notes": "Configure a provider endpoint and credentials in n8n; never place credentials in this template."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://PUSH_PROVIDER_ENDPOINT.example/send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: $json.pushToken, title: $json.customerCopy.pushTitle, body: $json.customerCopy.pushBody }) }}",
+        "options": {}
+      },
+      "id": "push-dispatch",
+      "name": "Channel Dispatch — Push",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1110, 420],
+      "notes": "Configure a provider endpoint and credentials in n8n; never place credentials in this template."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "return $input.all().map(({ json }) => ({ json: {\n  track: json.track,\n  experimentGroup: json.experimentGroup,\n  channel: json.channel,\n  dispatchedAt: new Date().toISOString(),\n  providerResult: json.status ?? 'provider response required'\n} }));"
+      },
+      "id": "experiment-logger",
+      "name": "Experiment Logger",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1360, 300]
+    }
+  ],
+  "connections": {
+    "Trigger": {
+      "main": [[{ "node": "Segment Router", "type": "main", "index": 0 }]]
+    },
+    "Segment Router": {
+      "main": [[{ "node": "Guardrail / Frequency Cap", "type": "main", "index": 0 }]]
+    },
+    "Guardrail / Frequency Cap": {
+      "main": [[{ "node": "LLM Copy Formatter", "type": "main", "index": 0 }]]
+    },
+    "LLM Copy Formatter": {
+      "main": [[{ "node": "Treatment / Holdout Gate", "type": "main", "index": 0 }]]
+    },
+    "Treatment / Holdout Gate": {
+      "main": [
+        [
+          { "node": "Channel Dispatch — Email", "type": "main", "index": 0 },
+          { "node": "Channel Dispatch — Push", "type": "main", "index": 0 }
+        ],
+        [{ "node": "Experiment Logger", "type": "main", "index": 0 }]
+      ]
+    },
+    "Channel Dispatch — Email": {
+      "main": [[{ "node": "Experiment Logger", "type": "main", "index": 0 }]]
+    },
+    "Channel Dispatch — Push": {
+      "main": [[{ "node": "Experiment Logger", "type": "main", "index": 0 }]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "olist-campaign-prototype-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

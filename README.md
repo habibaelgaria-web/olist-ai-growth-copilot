@@ -67,6 +67,15 @@ Metrics below are computed from the included delivered-order and RFM Parquet fil
   </tr>
 </table>
 
+## Product, Growth, Marketing & Prototype
+
+- [Product requirements (PRD)](./PRD.md) — problem, audiences, decisions, metrics, and guardrails.
+- [Campaign brief](./campaigns/campaign_brief.md) — launch-ready copy and channel specs for both tracks.
+- [Prototype runner](./campaigns/prototype_runner.py) — guarded eligibility queues and a synthetic sanitized preview. Run with `python campaigns/prototype_runner.py`; optional live suppression/cooldown history is supplied as an external JSON file with `--guardrails`, shaped like `{"suppressed_customer_ids": ["..."], "last_contacted_at": {"...": "YYYY-MM-DD"}}`. Add `--queue-output /path/outside/repo/queues.json` to explicitly export customer-ID queues; keep that file private and out of git.
+- [n8n workflow template](./campaigns/n8n_workflow_template.json) — inactive workflow blueprint with provider endpoints left as placeholders.
+
+The prototype starts with **17,898** recent one-time buyers for Track A and **6,357** customers whose first delivered order was delayed for Track B in the current snapshot. The audiences overlap by 655 customers; after service-recovery priority, Track A has **17,243** candidates before opt-out/cooldown exclusions. These are historical audience estimates, not production-ready contact lists. The runner then uses a deterministic 80/20 treatment/holdout split. Suppression and consent data must be current before dispatch. If parquet columns are unavailable or differ from supported aliases, the runner warns and uses documented synthetic examples instead.
+
 ## Data pipeline
 
 The pipeline uses six Olist source CSVs: orders, customers, order items, order reviews, products, and product-category translations.

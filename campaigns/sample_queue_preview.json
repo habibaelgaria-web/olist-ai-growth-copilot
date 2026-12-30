@@ -1,0 +1,74 @@
+{
+  "notice": "Synthetic examples only. No customer identifiers or real contact data are included.",
+  "experiment_split": {
+    "treatment_percent": 80,
+    "holdout_percent": 20,
+    "assignment": "stable SHA-256 bucket per track"
+  },
+  "guardrails": {
+    "cooldown_days": 30,
+    "suppression": "opt-outs and recent contacts are excluded before experiment assignment",
+    "holdout_dispatch": "never send email or push to holdout"
+  },
+  "examples": {
+    "track_a": {
+      "treatment_example": {
+        "experiment_group": "treatment",
+        "payload": {
+          "email": {
+            "subject": "A little something for your next favorite find",
+            "body": "Hi [First Name], thanks for shopping with us. We picked a few more favorites we think you’ll love. Enjoy [Offer] on your next order this week. Browse the collection: [Shop Link]."
+          },
+          "push": {
+            "title": "Your next favorite is waiting",
+            "body": "Enjoy [Offer] on your next order this week. Take a look: [Shop Link]"
+          },
+          "coupon": {
+            "type": "second_order_discount",
+            "code": "SECONDORDER10",
+            "discount_percent": 10,
+            "expires_in_days": 7
+          }
+        }
+      },
+      "holdout_example": {
+        "experiment_group": "holdout",
+        "dispatch": false
+      },
+      "synthetic_split_check": {
+        "synthetic_candidates": 10,
+        "treatment": 8,
+        "holdout": 2
+      }
+    },
+    "track_b": {
+      "treatment_example": {
+        "experiment_group": "treatment",
+        "payload": {
+          "email": {
+            "subject": "We’re sorry your delivery was delayed",
+            "body": "Hi [First Name], your recent delivery took longer than expected, and we’re sorry for the inconvenience. Please accept [Free-Shipping Voucher] for a future order: [Voucher Link]."
+          },
+          "push": {
+            "title": "We’re sorry we kept you waiting",
+            "body": "Please accept a free-shipping voucher for your next order: [Voucher Link]"
+          },
+          "voucher": {
+            "type": "free_shipping",
+            "code": "SERVICE-RECOVERY",
+            "expires_in_days": 7
+          }
+        }
+      },
+      "holdout_example": {
+        "experiment_group": "holdout",
+        "dispatch": false
+      },
+      "synthetic_split_check": {
+        "synthetic_candidates": 10,
+        "treatment": 8,
+        "holdout": 2
+      }
+    }
+  }
+}
