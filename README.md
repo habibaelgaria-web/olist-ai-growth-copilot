@@ -26,7 +26,15 @@ Change the expected conversion and incentive assumptions to see eligible audienc
 
 ### AI growth copilot
 
-Optionally generate two-track recommendations with a Gemini API key entered in the app. The request uses aggregate KPIs and segment summaries, not order-level rows or raw source files. Customer-facing copy is separated from internal analytics details.
+Optionally generate two-track recommendations with Gemini. The request uses aggregate KPIs and segment summaries, not order-level rows or raw source files. Customer-facing copy is separated from internal analytics details.
+
+For Streamlit Community Cloud, add the key in the app's **Settings → Secrets**:
+
+```toml
+GEMINI_API_KEY = "your-gemini-api-key"
+```
+
+The app loads `GEMINI_API_KEY` from Streamlit Secrets first, then from the environment. When either is configured, the dashboard shows a **Connected via Secrets** status and does not display the key. If neither is configured, you can optionally enter a key in the sidebar for the current session. For local runs, set the `GEMINI_API_KEY` environment variable or use an untracked `.streamlit/secrets.toml`; never commit that file or `.env`.
 
 ## Snapshot metrics
 

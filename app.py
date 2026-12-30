@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -58,7 +59,15 @@ st.caption("Brazilian e-commerce performance, retention, and campaign planning")
 
 with st.sidebar:
     st.header("AI Growth Copilot")
-    api_key = st.text_input("Gemini API key", type="password", help="Used only for the insight request in this session.")
+    try:
+        api_key = st.secrets.get("GEMINI_API_KEY")
+    except FileNotFoundError:
+        api_key = None
+    api_key = api_key or os.getenv("GEMINI_API_KEY")
+    if api_key:
+        st.caption("Connected via Secrets")
+    else:
+        api_key = st.text_input("Gemini API key", type="password", help="Used only for the insight request in this session.")
     st.caption("The AI receives aggregate KPIs and segment summaries, never order-level rows or raw CSVs.")
 
 if not ORDERS_PATH.is_file() or not RFM_PATH.is_file():
